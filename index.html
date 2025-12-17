@@ -780,6 +780,76 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
+    /* Calendar Styles */
+    .calendar {
+      background: var(--bg-card);
+      border: 3px solid var(--ink-primary);
+      border-radius: var(--radius-md);
+      padding: var(--s-2);
+      margin: var(--s-2) auto;
+      max-width: 320px;
+    }
+
+    .calendar-header {
+      text-align: center;
+      font-weight: 900;
+      font-size: var(--text-lg);
+      color: var(--accent);
+      padding-bottom: var(--s-2);
+      border-bottom: 2px solid var(--ink-primary);
+      margin-bottom: var(--s-1);
+    }
+
+    .calendar-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+      margin-bottom: var(--s-1);
+    }
+
+    .calendar-weekdays span {
+      text-align: center;
+      font-weight: 900;
+      font-size: var(--text-xs);
+      color: var(--ink-secondary);
+      padding: 6px 0;
+    }
+
+    .calendar-weekdays span.weekend {
+      color: var(--color-error);
+    }
+
+    .calendar-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+    }
+
+    .calendar-days span {
+      text-align: center;
+      font-weight: 800;
+      font-size: var(--text-sm);
+      padding: 8px 4px;
+      border-radius: 6px;
+      color: var(--ink-primary);
+    }
+
+    .calendar-days span.empty {
+      background: transparent;
+    }
+
+    .calendar-days span.weekend {
+      color: var(--color-error);
+      background: var(--color-error-bg);
+    }
+
+    .calendar-days span.highlight {
+      background: var(--color-warn);
+      color: white;
+      font-weight: 900;
+      box-shadow: 0 2px 8px rgba(212, 165, 116, 0.4);
+    }
+
     @media (max-width: 400px) {
       header { padding: 0 var(--s-2); }
       .viewport { padding: var(--s-2); }
@@ -1151,14 +1221,61 @@
     return html;
   };
 
+  // Generate a mini calendar HTML for a given month
+  const generateCalendarHTML = (year, month, highlightDay) => {
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const daysInMonth = lastDay.getDate();
+    
+    // In Germany, week starts with Monday (0=Mo, 6=So)
+    let startDayOfWeek = firstDay.getDay() - 1;
+    if (startDayOfWeek < 0) startDayOfWeek = 6;
+    
+    const monthName = MONTH_NAMES[month];
+    
+    let html = `
+      <div class="calendar">
+        <div class="calendar-header">${monthName} ${year}</div>
+        <div class="calendar-weekdays">
+          <span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span class="weekend">Sa</span><span class="weekend">So</span>
+        </div>
+        <div class="calendar-days">
+    `;
+    
+    // Empty cells before first day
+    for (let i = 0; i < startDayOfWeek; i++) {
+      html += `<span class="empty"></span>`;
+    }
+    
+    // Days of month
+    for (let d = 1; d <= daysInMonth; d++) {
+      const date = new Date(year, month, d);
+      const dayOfWeek = date.getDay();
+      const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+      const isHighlighted = d === highlightDay;
+      
+      html += `<span class="${isWeekend ? 'weekend' : ''} ${isHighlighted ? 'highlight' : ''}">${d}</span>`;
+    }
+    
+    html += `</div></div>`;
+    return html;
+  };
+
   const generateWeekdayTask = (grade) => {
-    const year = rand(2020, 2030);
+    // Use current or recent year so it feels relevant
+    const now = new Date();
+    const year = now.getFullYear();
     const month = rand(0, 11);
     const day = rand(1, 28);
     const date = new Date(year, month, day);
     
     const correctDay = DAY_NAMES[date.getDay()];
     const dateStr = `${pad2(day)}.${pad2(month + 1)}.${year}`;
+    
+    // Calculate which column (0-6, Mo-So) the day falls into
+    let dayColumn = date.getDay() - 1;
+    if (dayColumn < 0) dayColumn = 6;
+    const columnNames = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 
     // Generate distractors
     const options = [correctDay];
@@ -1175,16 +1292,21 @@
       }
     }
 
+    const calendar = generateCalendarHTML(year, month, day);
+
     const explain = `<div class="explain-box">
-      <div class="explain-title">📅 Wochentage merken</div>
-      <p>Das Datum <b>${dateStr}</b> fällt auf einen <b>${correctDay}</b>.</p>
-      <div class="explain-tip">💡 Die 7 Wochentage: Montag, Dienstag, Mittwoch, Donnerstag, Freitag, Samstag, Sonntag</div>
-      <div class="explain-result">Antwort: ${correctDay}</div>
+      <div class="explain-title">📅 So liest du den Kalender</div>
+      <p><b>1.</b> Finde die Zahl <b>${day}</b> im Kalender (gelb markiert).</p>
+      <p><b>2.</b> Schau nach oben zur Kopfzeile – in welcher Spalte steht die ${day}?</p>
+      <p><b>3.</b> Die Spalte heißt <b>${columnNames[dayColumn]}</b> → Das ist der Wochentag!</p>
+      <div class="explain-tip">💡 Die Woche beginnt mit Montag (Mo) und endet mit Sonntag (So). Samstag und Sonntag sind das Wochenende.</div>
+      <div class="explain-result">Der ${day}. ${MONTH_NAMES[month]} ist ein ${correctDay}</div>
     </div>`;
 
     return {
       type: 'weekday',
-      question: `Welcher Wochentag ist der\n${dateStr}?`,
+      question: `Welcher Wochentag ist der ${day}. ${MONTH_NAMES[month]}?`,
+      calendar,
       answer: correctDay,
       options: shuffle(options).slice(0, 4),
       explain
@@ -1337,9 +1459,9 @@
         </button>`;
       }).join('');
       
-    } else {
-      // Weekday task - no clock
-      clockContainer.innerHTML = '';
+    } else if (task.type === 'weekday') {
+      // Weekday task - show calendar
+      clockContainer.innerHTML = task.calendar;
       
       $('answers').innerHTML = task.options.map(opt => 
         `<button class="answer-btn" data-val="${opt}">${opt}</button>`
