@@ -1,22 +1,119 @@
-import re, pathlib, textwrap
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#4A7C91" />
+  <meta name="description" content="Uhr lesen lernen – analog + Datum/Tag (Grundschule)" />
+  <title>Uhr lesen lernen – Lerncomputer</title>
 
-path = pathlib.Path("/mnt/data/uhr-lernen.html")
-html = path.read_text(encoding="utf-8")
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
 
-# 1) Replace footer HTML with single (01) link button
-html = re.sub(
-    r"<footer>.*?</footer>",
-    textwrap.dedent("""\
-    <footer class="footer-single">
-      <a class="footer-01" href="https://humaneed.github.io/kidsneed/" rel="noopener">01</a>
-    </footer>"""),
-    html,
-    flags=re.DOTALL
-)
+  <style>
+    :root {
+      --s-1: 8px; --s-2: 16px; --s-3: 24px; --s-4: 32px; --s-5: 48px;
+      --app-max-w: 480px;
 
-# 2) Add/override footer styles: make footer centered and define 01 button style.
-# Insert new CSS right before </style>
-css_inject = textwrap.dedent("""
+      --bg-canvas: #F5F0E8;
+      --bg-card: #FFFFFF;
+      --bg-muted: #EDE8DC;
+
+      --ink-primary: #2D2A26;
+      --ink-secondary: #6B665C;
+      --ink-light: #9C9588;
+
+      --col-math: #4A7C91;
+      --col-mathx: #3D6B7D;
+      --col-deu: #C4726C;
+      --col-wld: #7BA08A;
+      --col-log: #8B7BA0;
+      --col-soc: #C9A66B;
+
+      --accent: var(--col-mathx);
+      --font: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+
+      --r-large: 24px;
+      --r-medium: 16px;
+      --r-small: 12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    input, textarea, select { user-select: text; }
+
+    body{
+      margin:0; padding:0;
+      background: var(--bg-canvas);
+      font-family: var(--font);
+      font-weight: 500;
+      font-size: 17px;
+      line-height: 1.5;
+      color: var(--ink-primary);
+      height:100dvh; width:100vw;
+      overflow:hidden;
+      display:flex; align-items:center; justify-content:center;
+    }
+
+    #app-frame{
+      background: var(--bg-card);
+      width:100%; height:100%;
+      position:relative;
+      display:flex; flex-direction:column;
+      overflow:hidden;
+    }
+
+    @media (min-width: 520px){
+      body{ padding: var(--s-3); }
+      #app-frame{
+        max-width: var(--app-max-w);
+        height: 94dvh; max-height: 900px;
+        border-radius: var(--r-large);
+        border: 3px solid var(--ink-primary);
+      }
+    }
+
+    header{
+      flex:0 0 auto;
+      height:72px;
+      padding:0 var(--s-3);
+      display:flex; align-items:center; justify-content:space-between;
+      background: var(--bg-card);
+      border-bottom: 3px solid var(--ink-primary);
+    }
+    .brand{ display:flex; flex-direction:column; gap:2px; }
+    .brand-title{ font-size:20px; font-weight:900; letter-spacing:-0.02em; }
+    .brand-subtitle{ font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color: var(--ink-secondary); }
+
+    .score-badge{
+      display:flex; align-items:center; gap:8px;
+      background: var(--bg-muted);
+      padding: 8px 16px;
+      border-radius: var(--r-small);
+      border: 2px solid var(--ink-primary);
+    }
+    .score-badge span:first-child{ font-size:18px; }
+    .score-badge span:last-child{ font-size:16px; font-weight:800; }
+
+    .viewport{
+      flex:1;
+      overflow-y:auto;
+      padding: var(--s-3);
+      overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    .viewport::-webkit-scrollbar{ width:4px; }
+    .viewport::-webkit-scrollbar-thumb{ background: var(--ink-light); border-radius: 99px; }
+
+    footer{
+      flex:0 0 auto;
+      padding: var(--s-2) var(--s-3);
+      padding-bottom: max(var(--s-2), env(safe-area-inset-bottom));
+      background: var(--bg-card);
+      border-top: 3px solid var(--ink-primary);
+      display:flex; gap: var(--s-2);
+    }
+
     /* --- Simple (01) Return Switch --- */
     footer.footer-single{
       justify-content: center;
@@ -40,59 +137,870 @@ css_inject = textwrap.dedent("""
       letter-spacing: 0.08em;
     }
     a.footer-01:active{ background: var(--bg-muted); }
-""").rstrip()
 
-html = html.replace("\n  </style>", "\n" + css_inject + "\n  </style>")
+    .home-grid{ display:grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-2); padding-bottom: var(--s-3); }
+    .tile{
+      aspect-ratio: 1.25;
+      background: var(--tile-color, var(--bg-muted));
+      border: 3px solid var(--ink-primary);
+      border-radius: var(--r-medium);
+      padding: var(--s-2);
+      display:flex; flex-direction:column; justify-content:space-between;
+      cursor:pointer;
+    }
+    .tile:active{ opacity:0.92; }
+    .tile-icon{
+      width:52px; height:52px;
+      background: var(--bg-card);
+      border:2px solid var(--ink-primary);
+      border-radius: var(--r-small);
+      display:flex; align-items:center; justify-content:center;
+      font-size:24px;
+    }
+    .tile-title{ font-size:18px; font-weight:800; }
+    .tile-desc{ font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color: var(--ink-secondary); }
 
-# 3) Make JS resilient: guard missing footer buttons.
-# Replace direct uses of #btnBack/#btnSpeak/#btnHelp with existence checks.
-replacements = [
-    (r'\$\("#btnBack"\)\.onclick\s*=\s*\(\)\s*=>\s*\{[^}]*\};', ''),
-    (r'\$\("#btnSpeak"\)\.onclick\s*=\s*\(\)\s*=>[^;]*;', ''),
-    (r'\$\("#btnHelp"\)\.onclick\s*=\s*\(\)\s*=>\s*\{[^}]*\};', ''),
-]
-for pat, rep in replacements:
-    html = re.sub(pat, rep, html, flags=re.DOTALL)
+    .task-card{
+      background: var(--bg-card);
+      border: 3px solid var(--ink-primary);
+      border-radius: var(--r-medium);
+      padding: var(--s-4) var(--s-3);
+      text-align:center;
+      margin-bottom: var(--s-3);
+    }
+    .task-label{
+      font-size:12px;
+      font-weight:800;
+      text-transform:uppercase;
+      letter-spacing:0.1em;
+      color: var(--accent);
+      margin-bottom: var(--s-1);
+    }
+    .task-prompt{
+      font-size:24px;
+      font-weight:900;
+      line-height:1.25;
+      white-space: pre-wrap;
+    }
+    .task-prompt.small{ font-size:18px; }
+    .task-context{ font-size:14px; color: var(--ink-secondary); margin-top: var(--s-1); }
 
-# In nav(), remove references to btnHelp/btnSpeak/btnBack or guard them.
-def guard_nav_block(m):
-    block = m.group(0)
-    # Remove lines manipulating the old buttons
-    block = re.sub(r'\s*"\#btnHelp"[^\n]*\n', '', block)
-    block = re.sub(r'\s*"\#btnSpeak"[^\n]*\n', '', block)
-    block = re.sub(r'\s*"\#btnBack"[^\n]*\n', '', block)
-    # Specifically remove these statements if present
-    block = re.sub(r'\s*\$\("#btnHelp"\)[^\n]*\n', '', block)
-    block = re.sub(r'\s*\$\("#btnSpeak"\)[^\n]*\n', '', block)
-    block = re.sub(r'\s*\$\("#btnBack"\)[^\n]*\n', '', block)
-    return block
+    .pill-row{ display:flex; gap: var(--s-1); flex-wrap:wrap; justify-content:center; margin-bottom: var(--s-3); }
+    .pill{
+      padding: 8px 12px;
+      border: 2px solid var(--ink-primary);
+      border-radius: var(--r-small);
+      background: var(--bg-card);
+      font-weight:800;
+      font-size:14px;
+      cursor:pointer;
+    }
+    .pill.active{ background: var(--accent); color: var(--bg-card); }
+    .pill:active{ opacity:0.92; }
 
-html = re.sub(r'function nav\([^\)]*\)\{.*?\n\}', guard_nav_block, html, flags=re.DOTALL)
+    .choices{ display:grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); max-width: 440px; margin: 0 auto; }
+    .choices.single-col{ grid-template-columns: 1fr; }
+    .btn-answer{
+      min-height: 64px;
+      background: var(--bg-card);
+      border: 3px solid var(--ink-primary);
+      border-radius: var(--r-medium);
+      font-family: var(--font);
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--ink-primary);
+      cursor: pointer;
+      display:flex; align-items:center; justify-content:center;
+      padding: var(--s-2);
+      white-space: pre-wrap;
+      line-height: 1.2;
+    }
+    .btn-answer:active{ background: var(--bg-muted); }
+    .btn-answer:disabled{ opacity:0.6; cursor:not-allowed; }
+    .btn-answer.correct{ background: var(--col-wld); color: var(--bg-card); }
+    .btn-answer.wrong{ background: var(--col-deu); color: var(--bg-card); }
 
-# Also guard any remaining onclick assignments to btnSpeak/btnHelp in render* functions
-html = html.replace('$("#btnSpeak")', 'document.getElementById("btnSpeak")')
-html = html.replace('$("#btnHelp")', 'document.getElementById("btnHelp")')
-html = html.replace('$("#btnBack")', 'document.getElementById("btnBack")')
+    .explain-box { margin-top: var(--s-3); border: 3px solid var(--ink-primary); border-radius: var(--r-medium); overflow: hidden; background: var(--bg-card); }
+    .explain-box summary { padding: var(--s-2); font-weight: 800; font-size: 14px; cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--accent); }
+    .explain-box summary::-webkit-details-marker { display: none; }
+    .explain-content { padding: var(--s-3); font-size: 15px; line-height: 1.6; background: var(--bg-muted); border-top: 2px solid var(--ink-primary); text-align: left; }
 
-# Now, any leftover `.onclick =` on null would still error; ensure patterns are guarded
-html = re.sub(
-    r'(document\.getElementById\("btnSpeak"\))\.onclick\s*=\s*([^;]+);',
-    r'if(\1){\1.onclick=\2;}',
-    html
-)
-html = re.sub(
-    r'(document\.getElementById\("btnHelp"\))\.onclick\s*=\s*([^;]+);',
-    r'if(\1){\1.onclick=\2;}',
-    html
-)
-html = re.sub(
-    r'(document\.getElementById\("btnBack"\))\.onclick\s*=\s*([^;]+);',
-    r'if(\1){\1.onclick=\2;}',
-    html
-)
+    .clock-panel{
+      border: 3px solid var(--ink-primary);
+      border-radius: var(--r-medium);
+      background: var(--bg-card);
+      padding: var(--s-3);
+      margin: 0 auto var(--s-3);
+      max-width: 440px;
+    }
+    .clock-wrap{ display:flex; align-items:center; justify-content:center; padding: var(--s-2); }
+    svg.clock{
+      width: min(320px, 78vw);
+      height:auto;
+      touch-action:none;
+      display:block;
+    }
+    .clock-face{ fill: var(--bg-muted); stroke: var(--ink-primary); stroke-width: 3; }
+    .clock-ring{ fill: var(--bg-card); stroke: var(--ink-primary); stroke-width: 3; }
+    .tick{ stroke: var(--ink-primary); stroke-width: 2; stroke-linecap: round; }
+    .tick.big{ stroke-width: 3; }
+    .num{ font-family: var(--font); font-weight: 900; font-size: 14px; fill: var(--ink-primary); text-anchor: middle; dominant-baseline: middle; }
 
-# Write updated file
-out_path = pathlib.Path("/mnt/data/uhr-lernen_v2-01button.html")
-out_path.write_text(html, encoding="utf-8")
+    .hand-hour{ stroke: var(--ink-primary); stroke-width: 6; stroke-linecap: round; }
+    .hand-minute{ stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
+    .hand-second{ stroke: var(--ink-secondary); stroke-width: 2.5; stroke-linecap: round; opacity: 0.95; }
+    .hand-cap{ fill: var(--ink-primary); }
+    .drag-hint{
+      font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--ink-secondary); text-align:center; margin-top: var(--s-2);
+    }
 
-str(out_path)
+    .mini-row{ display:flex; gap: var(--s-2); justify-content:center; flex-wrap:wrap; margin-top: var(--s-2); }
+    .mini-btn{
+      padding: 10px 14px;
+      border: 2px solid var(--ink-primary);
+      border-radius: var(--r-small);
+      background: var(--bg-card);
+      font-weight: 900;
+      cursor:pointer;
+      display:flex; align-items:center; gap:8px;
+    }
+    .mini-btn.active{ background: var(--accent); color: var(--bg-card); }
+    .mini-btn:active{ opacity:0.92; }
+
+    .toast{
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--ink-primary);
+      color: var(--bg-card);
+      padding: var(--s-3) var(--s-4);
+      border-radius: var(--r-medium);
+      border: 3px solid var(--accent);
+      font-weight: 800;
+      z-index: 999;
+      text-align:center;
+      animation: toastAnim 1.9s forwards;
+      width: min(380px, 86vw);
+    }
+    .toast-title{ font-size: 20px; font-weight: 900; margin-bottom: 4px; }
+    .toast-msg{ font-size: 14px; opacity: 0.95; }
+    @keyframes toastAnim {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.92); }
+      15% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      85% { opacity: 1; transform: translate(-50%, -60%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -80%) scale(0.95); }
+    }
+
+    @media (max-width: 360px){
+      .task-prompt{ font-size: 20px; }
+      .tile-title{ font-size: 16px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app-frame">
+    <header>
+      <div class="brand">
+        <div class="brand-title" id="uiTitle">Uhr lernen</div>
+        <div class="brand-subtitle" id="uiMode">Training</div>
+      </div>
+      <div class="score-badge">
+        <span>⭐</span>
+        <span id="uiStars">0</span>
+      </div>
+    </header>
+
+    <div class="viewport" id="content"></div>
+
+    <!-- NUR (01) zurück zum Kidsneed Homescreen -->
+    <footer class="footer-single">
+      <a class="footer-01" href="https://humaneed.github.io/kidsneed/" rel="noopener">01</a>
+    </footer>
+  </div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const $$ = s => document.querySelectorAll(s);
+  const r = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const shuffle = arr => { const a=[...arr]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+  const DAY_NAMES = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+  const MONTH_NAMES = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+
+  const State = {
+    mode: "home",        // home | uhr | datum | mix | stellen
+    level: 1,            // 1..5
+    stars: 0,
+
+    // simple Adaptivität:
+    rightStreak: 0,
+    wrongStreak: 0,
+
+    task: null,
+
+    // Stellen:
+    setTarget: null,
+    setHandActive: "minute",
+    setH: 12,
+    setM: 0
+  };
+
+  const LEVELS = [
+    { id:1, title:"Einfach", desc:"Volle Stunde & Datum lesen", icon:"🟩", snapMin:60, secStep:60 },
+    { id:2, title:"Leicht",  desc:":00 / :30 + einfache Tage", icon:"🟨", snapMin:30, secStep:30 },
+    { id:3, title:"Mittel",  desc:"Viertel + Sekunden in 5ern", icon:"🟧", snapMin:15, secStep:5 },
+    { id:4, title:"Gut",     desc:"5-Minuten + Sekunden in 5ern", icon:"🟦", snapMin:5,  secStep:5 },
+    { id:5, title:"Mix",     desc:"Gemischt + Tag/Monat", icon:"🟪", snapMin:5,  secStep:5 }
+  ];
+
+  function setAccent(){
+    document.documentElement.style.setProperty("--accent", "var(--col-mathx)");
+  }
+
+  // (optional) bleibt drin – aktuell nicht über UI aufrufbar
+  function speak(text){
+    State.lastSpoken = text;
+    if (!("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "de-DE";
+    u.rate = 0.92;
+    speechSynthesis.speak(u);
+  }
+
+  function toast(title, msg){
+    const t = document.createElement("div");
+    t.className = "toast";
+    t.innerHTML = `<div class="toast-title">${title}</div><div class="toast-msg">${msg}</div>`;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 1900);
+  }
+
+  function addStar(n){
+    State.stars += n;
+    $("#uiStars").innerText = State.stars;
+  }
+
+  function clamp12(h){
+    let x = h % 12;
+    if (x === 0) x = 12;
+    return x;
+  }
+
+  function pad2(n){ return String(n).padStart(2,"0"); }
+  function fmtTime(h,m,s=null){
+    const hh = pad2(h);
+    const mm = pad2(m);
+    if (s === null) return `${hh}:${mm}`;
+    return `${hh}:${mm}:${pad2(s)}`;
+  }
+  function fmtDate(d){
+    const dd = pad2(d.getDate());
+    const mm = pad2(d.getMonth()+1);
+    const yy = d.getFullYear();
+    return `${dd}.${mm}.${yy}`;
+  }
+
+  // ---------- Generator: Uhrzeit ----------
+  function genTime(level){
+    let h = r(1,12);
+    let m = 0;
+    let s = 0;
+
+    if (level === 1){
+      m = 0; s = 0;
+    } else if (level === 2){
+      m = pick([0,30]);
+      s = pick([0,30]);
+    } else if (level === 3){
+      m = pick([0,15,30,45]);
+      s = pick([0,5,10,15,20,25,30,35,40,45,50,55]);
+    } else {
+      m = pick([0,5,10,15,20,25,30,35,40,45,50,55]);
+      s = pick([0,5,10,15,20,25,30,35,40,45,50,55]);
+      if (level === 5 && Math.random() < 0.2){
+        m = pick([0,5,10,15,20,25,30,35,40,45,50,55]);
+        s = pick([0,5,10,15,20,25,30,35,40,45,50,55]);
+      }
+    }
+    return {h,m,s};
+  }
+
+  function minutePhraseDE(h,m){
+    const nextH = clamp12(h+1);
+    if (m === 0) return `${clamp12(h)} Uhr`;
+    if (m === 15) return `Viertel nach ${clamp12(h)}`;
+    if (m === 30) return `Halb ${nextH}`;
+    if (m === 45) return `Viertel vor ${nextH}`;
+    if (m < 30) return `${m} nach ${clamp12(h)}`;
+    return `${60-m} vor ${nextH}`;
+  }
+
+  // ---------- Generator: Datum/Tag ----------
+  function genDate(level){
+    const year = r(2020, 2030);
+    const month = r(0, 11);
+    const day = r(1, 28);
+    return new Date(year, month, day);
+  }
+
+  function weekdayOf(d){ return DAY_NAMES[d.getDay()]; }
+  function monthNameOf(d){ return MONTH_NAMES[d.getMonth()]; }
+
+  // ---------- Distraktoren ----------
+  function uniq(arr){
+    const out=[];
+    for(const x of arr){ if(!out.includes(x)) out.push(x); }
+    return out;
+  }
+
+  function optionsTimeDigital(correct, level){
+    const [h,m,s] = correct;
+    const c = (s==null) ? fmtTime(h,m) : fmtTime(h,m,s);
+
+    const d1 = (s==null) ? fmtTime(clamp12(h+1), m) : fmtTime(clamp12(h+1), m, s);
+    const d2m = (m + 5) % 60;
+    const d2 = (s==null) ? fmtTime(h, d2m) : fmtTime(h, d2m, s);
+    const d3m = (m + 55) % 60;
+    const d3 = (s==null) ? fmtTime(h, d3m) : fmtTime(h, d3m, s);
+
+    let pool = [d1,d2,d3];
+
+    if (level >= 3 && s!=null){
+      const d4s = (s + 5) % 60;
+      pool.push(fmtTime(h,m,d4s));
+    }
+
+    pool = shuffle(pool).slice(0,3);
+    return shuffle(uniq([c, ...pool])).slice(0,4);
+  }
+
+  function optionsSeconds(sec){
+    const c = `${sec} s`;
+    const pool = uniq([
+      `${(sec+5)%60} s`,
+      `${(sec+55)%60} s`,
+      `${(sec+10)%60} s`,
+      `${(sec+50)%60} s`
+    ]);
+    return shuffle(uniq([c, ...shuffle(pool).slice(0,3)])).slice(0,4);
+  }
+
+  function optionsWeekday(correctName){
+    const idx = DAY_NAMES.indexOf(correctName);
+    const pool = uniq([
+      DAY_NAMES[(idx+1)%7],
+      DAY_NAMES[(idx+6)%7],
+      DAY_NAMES[(idx+2)%7],
+      DAY_NAMES[(idx+5)%7]
+    ]);
+    return shuffle(uniq([correctName, ...shuffle(pool).slice(0,3)])).slice(0,4);
+  }
+
+  function optionsMonth(correctName){
+    const idx = MONTH_NAMES.indexOf(correctName);
+    const pool = uniq([
+      MONTH_NAMES[(idx+1)%12],
+      MONTH_NAMES[(idx+11)%12],
+      MONTH_NAMES[(idx+2)%12],
+      MONTH_NAMES[(idx+10)%12]
+    ]);
+    return shuffle(uniq([correctName, ...shuffle(pool).slice(0,3)])).slice(0,4);
+  }
+
+  // ---------- Aufgaben ----------
+  function makeTask_Uhr_Erkennen(){
+    const t = genTime(State.level);
+    const askSeconds = (State.level >= 2 && Math.random() < 0.35);
+
+    const correct = askSeconds ? fmtTime(t.h,t.m,t.s) : fmtTime(t.h,t.m);
+    const opts = optionsTimeDigital([t.h,t.m, askSeconds ? t.s : null], State.level);
+
+    const usePhrase = (State.level >= 3 && Math.random() < 0.35 && !askSeconds);
+    const prompt = usePhrase
+      ? `🕰️ Welche Uhrzeit passt?\n\n„${minutePhraseDE(t.h,t.m)}“`
+      : `🕰️ Wie spät ist es?`;
+
+    const explain = usePhrase
+      ? `<b>Merke:</b> „${minutePhraseDE(t.h,t.m)}“ bedeutet <b>${fmtTime(t.h,t.m)} Uhr</b>.<br><br>
+         <b>Reihenfolge:</b> erst Minuten (lange Hand), dann Stunden (kurze Hand).`
+      : `<b>So liest du die Uhr:</b><br>
+         1) Minuten-Zeiger (lange Hand) → Minuten<br>
+         2) Stunden-Zeiger (kurze Hand) → Stunde<br><br>
+         ${askSeconds ? `<b>Sekunden:</b> Der dünne Zeiger zählt 0–59.<br><br>` : ``}
+         <b>Richtig:</b> ${correct}`;
+
+    return {
+      type: "quiz",
+      topic: "uhr",
+      visual: { kind:"clock", h:t.h, m:t.m, s:t.s, showSecond: askSeconds },
+      q: prompt,
+      a: correct,
+      options: opts,
+      explain
+    };
+  }
+
+  function makeTask_Uhr_Sekunden(){
+    const t = genTime(State.level);
+    const secStep = LEVELS[State.level-1].secStep;
+    const s = (State.level <= 2) ? pick([0,30]) : (Math.round(t.s / secStep) * secStep) % 60;
+
+    const prompt = `⏱️ Welche Sekunde zeigt der dünne Zeiger?`;
+    const correct = `${s} s`;
+    const opts = optionsSeconds(s);
+
+    const explain = `<b>Merke:</b> Eine Runde sind <b>60 Sekunden</b>.<br>
+      Jede große Zahl entspricht <b>5 Sekunden</b> (1=05, 2=10, …, 12=00).`;
+
+    return {
+      type:"quiz",
+      topic:"uhr",
+      visual:{ kind:"clock", h:t.h, m:t.m, s:s, showSecond:true },
+      q: prompt,
+      a: correct,
+      options: opts,
+      explain
+    };
+  }
+
+  function makeTask_Datum_Wochentag(){
+    const d = genDate(State.level);
+    const wd = weekdayOf(d);
+    const prompt = `📅 Welcher Wochentag ist das?\n\n${fmtDate(d)}`;
+    const correct = wd;
+    const opts = optionsWeekday(wd);
+    const explain = `<b>So merkst du’s:</b> Ein Datum gehört immer zu genau einem Wochentag.<br>
+      (Hier: <b>${fmtDate(d)}</b> ist <b>${wd}</b>.)`;
+    return { type:"quiz", topic:"datum", visual:{ kind:"none" }, q: prompt, a: correct, options: opts, explain };
+  }
+
+  function makeTask_Datum_Monat(){
+    const d = genDate(State.level);
+    const mn = monthNameOf(d);
+    const prompt = `🗓️ Welcher Monat ist das?\n\n${fmtDate(d)}`;
+    const correct = mn;
+    const opts = optionsMonth(mn);
+    const explain = `<b>Monate:</b> 01=Januar, 02=Februar, 03=März, …, 12=Dezember.<br><br>
+      Hier ist <b>${pad2(d.getMonth()+1)}</b> = <b>${mn}</b>.`;
+    return { type:"quiz", topic:"datum", visual:{ kind:"none" }, q: prompt, a: correct, options: opts, explain };
+  }
+
+  function makeTask_Datum_Mix(){
+    return (Math.random() < 0.6) ? makeTask_Datum_Wochentag() : makeTask_Datum_Monat();
+  }
+
+  function makeTask_Mix(){
+    const roll = Math.random();
+    if (roll < 0.55) return makeTask_Uhr_Erkennen();
+    if (roll < 0.75) return makeTask_Uhr_Sekunden();
+    return makeTask_Datum_Mix();
+  }
+
+  // ---------- Clock SVG ----------
+  function clockSVG({h, m, s=0, showSecond=false, interactive=false}){
+    const minDeg = (m % 60) * 6;
+    const hourDeg = ((h % 12) * 30) + (m * 0.5);
+    const secDeg = (s % 60) * 6;
+
+    const ticks = [];
+    for (let i=0;i<60;i++){
+      const a = (i*6) * Math.PI/180;
+      const r1 = (i%5===0) ? 78 : 82;
+      const r2 = 90;
+      const x1 = 100 + r1*Math.sin(a);
+      const y1 = 100 - r1*Math.cos(a);
+      const x2 = 100 + r2*Math.sin(a);
+      const y2 = 100 - r2*Math.cos(a);
+      ticks.push(`<line class="tick ${i%5===0?'big':''}" x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" />`);
+    }
+
+    const nums = [];
+    for (let n=1;n<=12;n++){
+      const a = (n*30) * Math.PI/180;
+      const rr = 62;
+      const x = 100 + rr*Math.sin(a);
+      const y = 100 - rr*Math.cos(a);
+      nums.push(`<text class="num" x="${x.toFixed(2)}" y="${y.toFixed(2)}">${n}</text>`);
+    }
+
+    return `
+      <div class="clock-panel">
+        <div class="clock-wrap">
+          <svg class="clock" viewBox="0 0 200 200" ${interactive ? `id="clockSvg"` : ""} aria-label="Analoge Uhr">
+            <circle class="clock-face" cx="100" cy="100" r="94"></circle>
+            <circle class="clock-ring" cx="100" cy="100" r="86"></circle>
+
+            <g>${ticks.join("")}</g>
+            <g>${nums.join("")}</g>
+
+            <g id="hands" transform="translate(100 100)">
+              <line id="handHour" class="hand-hour" x1="0" y1="10" x2="0" y2="-45" transform="rotate(${hourDeg})"></line>
+              <line id="handMinute" class="hand-minute" x1="0" y1="14" x2="0" y2="-68" transform="rotate(${minDeg})"></line>
+              ${showSecond ? `<line id="handSecond" class="hand-second" x1="0" y1="18" x2="0" y2="-76" transform="rotate(${secDeg})"></line>` : ``}
+              <circle class="hand-cap" cx="0" cy="0" r="6"></circle>
+            </g>
+
+            ${interactive ? `<circle cx="100" cy="100" r="92" fill="transparent" id="hitCircle"></circle>` : ""}
+          </svg>
+        </div>
+        ${interactive ? `<div class="drag-hint">Hand wählen · ziehen · dann „Prüfen“</div>` : ""}
+      </div>
+    `;
+  }
+
+  // ---------- Render helpers ----------
+  function renderLevelPills(){
+    return `
+      <div class="pill-row">
+        ${LEVELS.map(l => `<button class="pill ${l.id===State.level?'active':''}" onclick="app.setLevel(${l.id})">Level ${l.id}</button>`).join("")}
+      </div>
+    `;
+  }
+
+  function setHeader(title, sub){
+    $("#uiTitle").innerText = title;
+    $("#uiMode").innerText = sub;
+  }
+
+  function nav(mode){
+    State.mode = mode;
+    $("#content").innerHTML = "";
+
+    if (mode === "home") renderHome();
+    if (mode === "uhr") renderQuiz(() => (Math.random() < 0.75) ? makeTask_Uhr_Erkennen() : makeTask_Uhr_Sekunden(), "Uhr · Aufgaben");
+    if (mode === "datum") renderQuiz(() => makeTask_Datum_Mix(), "Datum · Aufgaben");
+    if (mode === "mix") renderQuiz(() => makeTask_Mix(), "Mix · Uhr & Datum");
+    if (mode === "stellen") renderSet();
+  }
+
+  // simple Adaptivität
+  function onResult(correct){
+    if (correct){
+      State.rightStreak++;
+      State.wrongStreak = 0;
+      if (State.rightStreak >= 2){
+        State.level = clamp(State.level + 1, 1, 5);
+        State.rightStreak = 0;
+        toast("⬆️ Level!", `Jetzt Level ${State.level}.`);
+      }
+    } else {
+      State.wrongStreak++;
+      State.rightStreak = 0;
+      if (State.wrongStreak >= 2){
+        State.level = clamp(State.level - 1, 1, 5);
+        State.wrongStreak = 0;
+        toast("⬇️ Vereinfachen", `Jetzt Level ${State.level}.`);
+      }
+    }
+  }
+
+  function renderHome(){
+    setAccent();
+    setHeader("Uhr lernen", "Training · Keep it simple");
+
+    $("#content").innerHTML = `
+      <div class="task-card">
+        <div class="task-label">LERNZIELE</div>
+        <div class="task-prompt">Stunden · Minuten · Sekunden\nDatum · Wochentag</div>
+        <div class="task-context">Wähle einen Bereich oder „Mix“.</div>
+        <div class="mini-row" style="margin-top:var(--s-3)">
+          <button class="mini-btn" onclick="app.nav('uhr')">🕰️ Uhr-Aufgaben</button>
+          <button class="mini-btn" onclick="app.nav('datum')">📅 Datum/Tag</button>
+          <button class="mini-btn" onclick="app.nav('mix')">🧠 Mix</button>
+          <button class="mini-btn" onclick="app.nav('stellen')">🖐️ Uhr stellen</button>
+        </div>
+      </div>
+
+      ${renderLevelPills()}
+
+      <div class="home-grid">
+        <div class="tile" onclick="app.nav('uhr')" style="--tile-color:var(--bg-muted)">
+          <div class="tile-icon">🕰️</div>
+          <div>
+            <div class="tile-title">Uhr lesen</div>
+            <div class="tile-desc">STUNDEN · MINUTEN · SEKUNDEN</div>
+          </div>
+        </div>
+
+        <div class="tile" onclick="app.nav('datum')" style="--tile-color:var(--bg-muted)">
+          <div class="tile-icon">📅</div>
+          <div>
+            <div class="tile-title">Datum & Tag</div>
+            <div class="tile-desc">WOCHENTAG · MONAT</div>
+          </div>
+        </div>
+
+        <div class="tile" onclick="app.nav('mix')" style="--tile-color:var(--bg-muted)">
+          <div class="tile-icon">🧠</div>
+          <div>
+            <div class="tile-title">Mix</div>
+            <div class="tile-desc">ABWECHSLUNG</div>
+          </div>
+        </div>
+
+        <div class="tile" onclick="app.nav('stellen')" style="--tile-color:var(--bg-muted)">
+          <div class="tile-icon">🖐️</div>
+          <div>
+            <div class="tile-title">Uhr stellen</div>
+            <div class="tile-desc">ZEIGER ZIEHEN</div>
+          </div>
+        </div>
+      </div>
+
+      <details class="explain-box" id="explBox">
+        <summary>💡 Grund-Tipp anzeigen</summary>
+        <div class="explain-content">
+          <b>Uhr:</b> Erst Minuten (lange Hand), dann Stunden (kurze Hand).<br>
+          <b>Sekunden:</b> Eine Runde sind 60 Sekunden.<br><br>
+          <b>Datum:</b> dd.mm.yyyy (z.B. 17.12.2025).<br>
+          <b>Monat:</b> 01=Januar … 12=Dezember.
+        </div>
+      </details>
+    `;
+  }
+
+  function renderQuiz(makeTaskFn, subtitle){
+    setAccent();
+    setHeader("Training", subtitle);
+
+    State.task = makeTaskFn();
+    const t = State.task;
+    const hasClock = t.visual && t.visual.kind === "clock";
+
+    $("#content").innerHTML = `
+      ${renderLevelPills()}
+
+      <div class="task-card">
+        <div class="task-label">Level ${State.level} · ${LEVELS[State.level-1].title}</div>
+        <div class="task-prompt ${t.q.length>40?'small':''}">${t.q}</div>
+        <div class="task-context">Tippe die richtige Antwort an.</div>
+      </div>
+
+      ${hasClock ? clockSVG({h:t.visual.h, m:t.visual.m, s:t.visual.s, showSecond: !!t.visual.showSecond}) : ""}
+
+      <div class="choices ${t.options.some(o => String(o).length>14) ? 'single-col' : ''}">
+        ${t.options.map(o => `<button class="btn-answer" data-val="${String(o).replace(/"/g,'&quot;')}">${o}</button>`).join("")}
+      </div>
+
+      <details class="explain-box" id="explBox">
+        <summary>💡 Tipp anzeigen</summary>
+        <div class="explain-content">${t.explain}</div>
+      </details>
+    `;
+
+    let answered = false;
+    $$(".btn-answer").forEach(btn => {
+      btn.onclick = () => {
+        if (answered) return;
+        answered = true;
+
+        const user = btn.innerText.trim();
+        const correct = (user === String(State.task.a).trim());
+
+        $$(".btn-answer").forEach(b => b.disabled = true);
+
+        if (correct){
+          btn.classList.add("correct");
+          addStar(1);
+          onResult(true);
+          toast("✅ Richtig!", `${State.task.a}`);
+          setTimeout(() => nav(State.mode), 1100);
+        } else {
+          btn.classList.add("wrong");
+          onResult(false);
+          toast("❌ Fast!", "Öffne den Tipp und probier die nächste.");
+          setTimeout(() => { $("#explBox").open = true; }, 450);
+          setTimeout(() => nav(State.mode), 1900);
+        }
+      };
+    });
+  }
+
+  // ---------- Uhr stellen ----------
+  function makeSetTask(){
+    const t = genTime(State.level);
+    t.s = 0;
+    State.setTarget = {h:t.h, m:t.m};
+    State.setH = 12;
+    State.setM = 0;
+    State.setHandActive = "minute";
+
+    const showPhrase = (State.level >= 3 && Math.random() < 0.5);
+    const label = showPhrase ? `„${minutePhraseDE(t.h,t.m)}“` : `${fmtTime(t.h,t.m)} Uhr`;
+
+    return {
+      q: `⏱️ Stelle die Uhr ein:\n\n${label}`,
+      a: fmtTime(t.h,t.m),
+      explain: `<b>Minuten:</b> Jede Zahl ist 5 Minuten (1=05, 2=10, …, 12=00).<br>
+               <b>Stunde:</b> Der Stundenzeiger ist zwischen zwei Zahlen, wenn Minuten > 00 sind.`
+    };
+  }
+
+  function renderSet(){
+    setAccent();
+    setHeader("Uhr stellen", `Stellen · Level ${State.level}`);
+    const snapMin = LEVELS[State.level-1].snapMin;
+    State.task = makeSetTask();
+
+    $("#content").innerHTML = `
+      ${renderLevelPills()}
+
+      <div class="task-card">
+        <div class="task-label">Level ${State.level} · ${LEVELS[State.level-1].title}</div>
+        <div class="task-prompt ${State.task.q.length>40?'small':''}">${State.task.q}</div>
+        <div class="task-context">Ziehe die Zeiger – dann „Prüfen“.</div>
+
+        <div class="mini-row">
+          <button class="mini-btn ${State.setHandActive==='minute'?'active':''}" id="btnPickMin" onclick="app.pickHand('minute')">🟦 Minute</button>
+          <button class="mini-btn ${State.setHandActive==='hour'?'active':''}" id="btnPickHour" onclick="app.pickHand('hour')">⬛ Stunde</button>
+          <button class="mini-btn" onclick="app.checkSet()">✅ Prüfen</button>
+        </div>
+      </div>
+
+      ${clockSVG({h:State.setH, m:State.setM, s:0, showSecond:false, interactive:true})}
+
+      <details class="explain-box" id="explBox">
+        <summary>💡 Tipp anzeigen</summary>
+        <div class="explain-content">
+          ${State.task.explain}
+          <hr style="border:none;border-top:2px solid var(--ink-light);margin:12px 0">
+          <b>Snap-Hilfe:</b> Minuten rasten in ${snapMin}-Minuten-Schritten ein.
+        </div>
+      </details>
+    `;
+
+    bindClockDrag(snapMin);
+    updateHands();
+  }
+
+  function bindClockDrag(snapMin){
+    const svg = $("#clockSvg");
+    const hit = $("#hitCircle");
+    if (!svg || !hit) return;
+
+    const center = { x: 100, y: 100 };
+
+    function clientToSvgPoint(evt){
+      const pt = svg.createSVGPoint();
+      pt.x = evt.clientX; pt.y = evt.clientY;
+      const ctm = svg.getScreenCTM();
+      return pt.matrixTransform(ctm.inverse());
+    }
+
+    function angleFromCenter(p){
+      const dx = p.x - center.x;
+      const dy = p.y - center.y;
+      let deg = Math.atan2(dx, -dy) * 180 / Math.PI;
+      if (deg < 0) deg += 360;
+      return deg;
+    }
+
+    function snap(value, step){ return Math.round(value / step) * step; }
+
+    function setByAngle(deg){
+      if (State.setHandActive === "minute"){
+        const minute = snap(deg / 6, Math.max(1, snapMin));
+        State.setM = (minute % 60 + 60) % 60;
+      } else {
+        const hourRaw = snap(deg / 30, 1);
+        let hh = Math.round(hourRaw) % 12;
+        if (hh === 0) hh = 12;
+        State.setH = hh;
+      }
+      updateHands();
+    }
+
+    let dragging = false;
+
+    const onDown = (e) => {
+      dragging = true;
+      svg.setPointerCapture?.(e.pointerId);
+      const p = clientToSvgPoint(e);
+      setByAngle(angleFromCenter(p));
+      e.preventDefault();
+    };
+    const onMove = (e) => {
+      if (!dragging) return;
+      const p = clientToSvgPoint(e);
+      setByAngle(angleFromCenter(p));
+      e.preventDefault();
+    };
+    const onUp = (e) => {
+      dragging = false;
+      try { svg.releasePointerCapture?.(e.pointerId); } catch {}
+    };
+
+    hit.addEventListener("pointerdown", onDown);
+    hit.addEventListener("pointermove", onMove);
+    hit.addEventListener("pointerup", onUp);
+    hit.addEventListener("pointercancel", onUp);
+  }
+
+  function updateHands(){
+    const hourHand = $("#handHour");
+    const minHand = $("#handMinute");
+    if (!hourHand || !minHand) return;
+
+    const h = State.setH;
+    const m = State.setM;
+
+    const minDeg = (m % 60) * 6;
+    const hourDeg = ((h % 12) * 30) + (m * 0.5);
+
+    minHand.setAttribute("transform", `rotate(${minDeg})`);
+    hourHand.setAttribute("transform", `rotate(${hourDeg})`);
+
+    const bMin = $("#btnPickMin");
+    const bHour = $("#btnPickHour");
+    if (bMin && bHour){
+      bMin.classList.toggle("active", State.setHandActive === "minute");
+      bHour.classList.toggle("active", State.setHandActive === "hour");
+    }
+  }
+
+  function checkSet(){
+    const target = State.setTarget;
+    if (!target) return;
+
+    const okM = (State.setM % 60) === (target.m % 60);
+    const okH = clamp12(State.setH) === clamp12(target.h);
+
+    if (okM && okH){
+      addStar(2);
+      onResult(true);
+      toast("🎉 Perfekt!", `${State.task.a}`);
+      setTimeout(() => nav("stellen"), 1100);
+    } else {
+      onResult(false);
+      toast("🔍 Nochmal!", "Minute prüfen – dann Stunde.");
+      setTimeout(() => { $("#explBox").open = true; }, 450);
+    }
+  }
+
+  function setLevel(id){
+    State.level = clamp(id, 1, 5);
+    if (State.mode === "home") renderHome();
+    else nav(State.mode);
+  }
+
+  // Public API
+  window.app = {
+    nav,
+    setLevel,
+    pickHand: (hand) => { State.setHandActive = hand; updateHands(); },
+    checkSet
+  };
+
+  // Start
+  setAccent();
+  nav("home");
+})();
+</script>
+</body>
+</html>
