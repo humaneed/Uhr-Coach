@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#4A7C91" />
+  <meta name="description" content="Uhr lesen lernen – analoges Uhrentraining für Kinder (Grundschule)" />
+  <title>Uhr lesen lernen – Lerncomputer</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --s-1: 8px; --s-2: 16px; --s-3: 24px; --s-4: 32px; --s-5: 48px;
+      --app-max-w: 480px;
+
+      --bg-canvas: #F5F0E8;
+      --bg-card: #FFFFFF;
+      --bg-muted: #EDE8DC;
+
+      --ink-primary: #2D2A26;
+      --ink-secondary: #6B665C;
+      --ink-light: #9C9588;
+
+      --col-math: #4A7C91;
+      --col-mathx: #3D6B7D;
+      --col-deu: #C4726C;
+      --col-wld: #7BA08A;
+      --col-log: #8B7BA0;
+      --col-soc: #C9A66B;
+
+      --accent: var(--col-mathx);
+      --font: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+
+      --r-large: 24px;
+      --r-medium: 16px;
+      --r-small: 12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    input, textarea, select { user-select: text; }
+
+    body {
+      margin: 0; padding: 0;
+      background: var(--bg-canvas);
+      font-family: var(--font);
+      font-weight: 500;
+      font-size: 17px;
+      line-height: 1.5;
+      color: var(--ink-primary);
+      height: 100dvh; width: 100vw;
+      overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    #app-frame {
+      background: var(--bg-card);
+      width: 100%; height: 100%;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (min-width: 520px) {
+      body { padding: var(--s-3); }
+      #app-frame {
+        max-width: var(--app-max-w);
+        height: 94dvh; max-height: 860px;
+        border-radius: var(--r-large);
+        border: 3px solid var(--ink-primary);
+      }
+    }
+
+    header{
+      flex: 0 0 auto;
+      height: 72px;
+      padding: 0 var(--s-3);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      background: var(--bg-card);
+      border-bottom: 3px solid var(--ink-primary);
+    }
+    .brand{ display:flex; flex-direction:column; gap:2px; }
+    .brand-title{ font-size:20px; font-weight:900; letter-spacing:-0.02em; }
+    .brand-subtitle{ font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color: var(--ink-secondary); }
+    .score-badge{
+      display:flex; align-items:center; gap:8px;
+      background: var(--bg-muted);
+      padding: 8px 16px;
+      border-radius: var(--r-small);
+      border: 2px solid var(--ink-primary);
+    }
+    .score-badge span:first-child{ font-size:18px; }
+    .score-badge span:last-child{ font-size:16px; font-weight:800; }
+
+    .viewport{
+      flex:1;
+      overflow-y:auto;
+      overflow-x:hidden;
+      padding: var(--s-3);
+      overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    .viewport::-webkit-scrollbar{ width: 4px; }
+    .viewport::-webkit-scrollbar-thumb{ background: var(--ink-light); border-radius: 99px; }
+
+    footer{
+      flex: 0 0 auto;
+      padding: var(--s-2) var(--s-3);
+      padding-bottom: max(var(--s-2), env(safe-area-inset-bottom));
+      background: var(--bg-card);
+      border-top: 3px solid var(--ink-primary);
+      display:flex; gap: var(--s-2);
+    }
+    .footer-btn{
+      flex:1;
+      height:48px;
+      border: 2px solid var(--ink-primary);
+      background: var(--bg-card);
+      border-radius: var(--r-small);
+      font-family: var(--font);
+      font-weight:700;
+      font-size:14px;
+      color: var(--ink-secondary);
+      cursor:pointer;
+      display:flex; align-items:center; justify-content:center; gap:6px;
+    }
+    .footer-btn:active{ background: var(--bg-muted); }
+    .footer-btn.accent{ color: var(--accent); }
+
+    .home-grid{ display:grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-2); padding-bottom: var(--s-3); }
+    .tile{
+      aspect-ratio: 1.2;
+      background: var(--tile-color, var(--bg-muted));
+      border: 3px solid var(--ink-primary);
+      border-radius: var(--r-medium);
+      padding: var(--s-2);
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      cursor:pointer;
+      position:relative;
+    }
+    .tile:active{ opacity:0.92; }
+    .tile-icon{
+      width: 52px; height:52px;
+      background: var(--bg-card);
+      border: 2px solid var(--ink-primary);
+      border-radius: var(--r-small);
+      display:flex; align-items:center; justify-content:center;
+      font-size:24px;
+    }
+    .tile-label{ display:flex; flex-direction:column; gap:2px; }
+    .tile-title{ font-size:18px; font-weight:800; }
+    .tile-desc{ font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color: var(--ink-secondary); }
+
+    .task-card{
+      background: var(--bg-card);
+      border: 3px solid var(--ink-primary);
+      border-radius: var(--r-medium);
+      padding: var(--s-4) var(--s-3);
+      text-align:center;
+      margin-bottom: var(--s-3);
+    }
+    .task-label{
+      font-size:12px;
+      font-weight:800;
+      text-transform:uppercase;
+      letter-spacing:0.1em;
+      color: var(--accent);
+      margin-bottom: var(--s-1);
+    }
+    .task-prompt{
+      font-size:24px;
+      font-weight:900;
+      line-height:1.25;
+      white-space: pre-wrap;
+    }
+    .task-prompt.small{ font-size:18px; }
+    .task-context{ font-size:14px; color: var(--ink-secondary); margin-top: var(--s-1); }
+
+    .choices{ display:grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); max-width: 420px; margin: 0 auto; }
+    .choices.single-col{ grid-template-columns: 1fr; }
+    .btn-answer{
+      min-height: 64px;
+      background: var(--bg-card);
+      border: 3px solid var(--ink-primary);
+      border-radius: var(--r-medium);
+      font-family: var(--font);
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--ink-primary);
+      cursor: pointer;
+      display:flex; align-items:center; justify-content:center;
+      padding: var(--s-2);
+      white-space: pre-wrap;
+      line-height: 1.2;
+    }
+    .btn-answer:active{ background: var(--bg-muted); }
+    .btn-answer:disabled{ opacity:0.6; cursor:not-allowed; }
+    .btn-answer.correct{ background: var(--col-wld); color: var(--bg-card); }
+    .btn-answer.wrong{ background: var(--col-deu); color: var(--bg-card); }
+
+    .explain-box { margin-top: var(--s-3); border: 3px solid var(--ink-primary); border-radius: var(--r-medium); overflow: hidden; background: var(--bg-card); }
+    .explain-box summary { padding: var(--s-2); font-weight: 800; font-size: 14px; cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--accent); }
+    .explain-box summary::-webkit-details-marker { display: none; }
+    .explain-content { padding: var(--s-3); font-size: 15px; line-height: 1.6; background: var(--bg-muted); border-top: 2px solid var(--ink-primary); text-align: left; }
+
+    .pill-row{ display:flex; gap: var(--s-1); flex-wrap:wrap; justify-content:center; margin-bottom: var(--s-3); }
+    .pill{
+      padding: 8px 12px;
+      border: 2px solid var(--ink-primary);
+      border-radius: var(--r-small);
+      background: var(--bg-card);
+      font-weight:800;
+      font-size:14px;
+      cursor:pointer;
+    }
+    .pill.active{ background: var(--accent); color: var(--bg-card); }
+    .pill:active{ opacity:0.92; }
+
+    .clock-panel{
+      border: 3px solid var(--ink-primary);
+      border-radius: var(--r-medium);
+      background: var(--bg-card);
+      padding: var(--s-3);
+      margin: 0 auto var(--s-3);
+      max-width: 420px;
+    }
+    .clock-wrap{
+      display:flex; align-items:center; justify-content:center;
+      padding: var(--s-2);
+    }
+    svg.clock{
+      width: min(320px, 78vw);
+      height: auto;
+      touch-action: none;
+      display:block;
+    }
+    .clock-face{ fill: var(--bg-muted); stroke: var(--ink-primary); stroke-width: 3; }
+    .clock-ring{ fill: var(--bg-card); stroke: var(--ink-primary); stroke-width: 3; }
+    .tick{ stroke: var(--ink-primary); stroke-width: 2; stroke-linecap: round; }
+    .tick.big{ stroke-width: 3; }
+    .num{ font-family: var(--font); font-weight: 900; font-size: 14px; fill: var(--ink-primary); text-anchor: middle; dominant-baseline: middle; }
+    .hand-hour{ stroke: var(--ink-primary); stroke-width: 6; stroke-linecap: round; }
+    .hand-minute{ stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
+    .hand-cap{ fill: var(--ink-primary); }
+    .drag-hint{ font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-secondary); text-align:center; margin-top: var(--s-2); }
+
+    .mini-row{ display:flex; gap: var(--s-2); justify-content:center; flex-wrap:wrap; margin-top: var(--s-2); }
+    .mini-btn{
+      padding: 10px 14px;
+      border: 2px solid var(--ink-primary);
+      border-radius: var(--r-small);
+      background: var(--bg-card);
+      font-weight: 900;
+      cursor:pointer;
+      display:flex; align-items:center; gap:8px;
+    }
+    .mini-btn.active{ background: var(--accent); color: var(--bg-card); }
+    .mini-btn:active{ opacity:0.92; }
+
+    .toast{
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--ink-primary);
+      color: var(--bg-card);
+      padding: var(--s-3) var(--s-4);
+      border-radius: var(--r-medium);
+      border: 3px solid var(--accent);
+      font-weight: 800;
+      z-index: 999;
+      text-align:center;
+      animation: toastAnim 1.9s forwards;
+      width: min(380px, 86vw);
+    }
+    .toast-title{ font-size: 20px; font-weight: 900; margin-bottom: 4px; }
+    .toast-msg{ font-size: 14px; opacity: 0.95; }
+    @keyframes toastAnim {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.92); }
+      15% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      85% { opacity: 1; transform: translate(-50%, -60%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -80%) scale(0.95); }
+    }
+
+    @media (max-width: 360px) {
+      .task-prompt{ font-size: 20px; }
+      .tile-title{ font-size: 16px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app-frame">
+    <header>
+      <div class="brand">
+        <div class="brand-title" id="uiTitle">Uhr lesen</div>
+        <div class="brand-subtitle" id="uiMode">Analog · Training</div>
+      </div>
+      <div class="score-badge">
+        <span>⭐</span>
+        <span id="uiStars">0</span>
+      </div>
+    </header>
+
+    <div class="viewport" id="content"></div>
+
+    <footer>
+      <button class="footer-btn" id="btnBack">← Zurück</button>
+      <button class="footer-btn" id="btnSpeak">🔊 Vorlesen</button>
+      <button class="footer-btn accent" id="btnHelp">💡 Tipp</button>
+    </footer>
+  </div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const $$ = s => document.querySelectorAll(s);
+  const r = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const shuffle = arr => { const a = [...arr]; for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+  const State = {
+    mode: "home",           // home | erkennen | stellen
+    level: 1,               // 1..5
+    stars: 0,
+    streak: 0,
+    lastSpoken: "",
+    task: null,
+
+    // Für "Stellen"
+    setTarget: null,        // {h, m}
+    setHandActive: "minute",// minute | hour
+    setH: 12,
+    setM: 0
+  };
+
+  const LEVELS = [
+    { id: 1, title: "Volle Stunde", desc: "nur :00", icon: "🕛", snapMin: 60 },
+    { id: 2, title: "Halbe Stunde", desc: ":00 / :30", icon: "🕧", snapMin: 30 },
+    { id: 3, title: "Viertel", desc: ":00/:15/:30/:45", icon: "🕒", snapMin: 15 },
+    { id: 4, title: "5-Minuten", desc: "…:05, :10, …", icon: "🕔", snapMin: 5 },
+    { id: 5, title: "Gemischt", desc: "Uhr + „vor/nach“", icon: "🧠", snapMin: 5 }
+  ];
+
+  function fmtTime(h, m){
+    const hh = String(h).padStart(2,'0');
+    const mm = String(m).padStart(2,'0');
+    return `${hh}:${mm}`;
+  }
+  function clamp12(h){
+    let x = h % 12;
+    if (x === 0) x = 12;
+    return x;
+  }
+  function minuteToPhrase(h, m){
+    // kindgerecht, DE-Standard: viertel nach, halb, viertel vor + "nach/vor"
+    const nextH = clamp12(h + 1);
+    if (m === 0) return `${clamp12(h)} Uhr`;
+    if (m === 15) return `Viertel nach ${clamp12(h)}`;
+    if (m === 30) return `Halb ${nextH}`;
+    if (m === 45) return `Viertel vor ${nextH}`;
+
+    if (m < 30) return `${m} nach ${clamp12(h)}`;
+    return `${60 - m} vor ${nextH}`;
+  }
+
+  function generateTime(level){
+    let h = r(1,12);
+    let m;
+    if (level === 1) m = 0;
+    else if (level === 2) m = pick([0,30]);
+    else if (level === 3) m = pick([0,15,30,45]);
+    else if (level === 4) m = pick([0,5,10,15,20,25,30,35,40,45,50,55]);
+    else { // 5 gemischt
+      const pool = [0,5,10,15,20,25,30,35,40,45,50,55];
+      m = pick(pool);
+      if (Math.random() < 0.25) { // etwas häufiger Viertel/Halb, weil pädagogisch stark
+        m = pick([0,15,30,45]);
+      }
+    }
+    return { h, m };
+  }
+
+  function makeRecognizeTask(){
+    const t = generateTime(State.level);
+    const correctDigital = fmtTime(t.h, t.m);
+    const usePhrase = (State.level === 5 && Math.random() < 0.45);
+
+    // Distraktoren: typische Fehler
+    const d1 = fmtTime(clamp12(t.h + 1), t.m);                      // Stunde verrutscht
+    const d2 = fmtTime(t.h, (t.m + 5) % 60);                        // Minuten +5
+    const d3 = fmtTime(t.h, (t.m + 55) % 60);                       // Minuten -5
+    const pool = shuffle([d1, d2, d3]).slice(0,2);
+
+    let options;
+    let correct;
+    let prompt;
+    let explain;
+
+    if (usePhrase){
+      const phrase = minuteToPhrase(t.h, t.m);
+      prompt = `🕰️ Welche Uhrzeit passt?\n\n„${phrase}“`;
+      correct = correctDigital;
+      options = shuffle([correctDigital, ...pool]);
+      explain = `<b>Merke:</b> „${phrase}“ bedeutet <b>${correctDigital} Uhr</b>.<br><br>
+        <b>Minuten-Zeiger</b> zeigt die Minuten.<br>
+        <b>Stunden-Zeiger</b> zeigt die Stunde (zwischen zwei Zahlen).`;
+    } else {
+      prompt = `🕰️ Wie spät ist es?`;
+      correct = correctDigital;
+      options = shuffle([correctDigital, ...pool]);
+      explain = `<b>So liest du die Uhr:</b><br>
+        1) Schau zuerst auf den <b>Minuten-Zeiger</b> (lange Hand).<br>
+        2) Dann auf den <b>Stunden-Zeiger</b> (kurze Hand).<br>
+        <br><b>Richtig:</b> ${correctDigital} Uhr.`;
+    }
+
+    return {
+      type: "erkennen",
+      time: t,
+      q: prompt,
+      a: correct,
+      options,
+      focus: LEVELS[State.level-1].title,
+      explain
+    };
+  }
+
+  function makeSetTask(){
+    const t = generateTime(State.level);
+    State.setTarget = { ...t };
+    // Startposition: 12:00
+    State.setH = 12;
+    State.setM = 0;
+    State.setHandActive = "minute";
+
+    const showPhrase = (State.level === 5 && Math.random() < 0.5);
+    const label = showPhrase ? `„${minuteToPhrase(t.h, t.m)}“` : `${fmtTime(t.h, t.m)} Uhr`;
+
+    return {
+      type: "stellen",
+      time: t,
+      q: `⏱️ Stelle die Uhr ein:\n\n${label}`,
+      a: fmtTime(t.h, t.m),
+      focus: LEVELS[State.level-1].title,
+      explain: `<b>Drag-Tipp:</b> Wähle „Minute“ oder „Stunde“ und ziehe die Hand.<br><br>
+        <b>Minuten:</b> Jede Zahl ist <b>5 Minuten</b> (1=05, 2=10, …, 12=00).<br>
+        <b>Stunde:</b> Der Stundenzeiger wandert langsam mit den Minuten mit.`
+    };
+  }
+
+  function setAccent(){
+    document.documentElement.style.setProperty("--accent", "var(--col-mathx)");
+  }
+
+  function speak(text){
+    State.lastSpoken = text;
+    if (!("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "de-DE";
+    u.rate = 0.9;
+    speechSynthesis.speak(u);
+  }
+
+  function toast(title, msg){
+    const t = document.createElement("div");
+    t.className = "toast";
+    t.innerHTML = `<div class="toast-title">${title}</div><div class="toast-msg">${msg}</div>`;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 1900);
+  }
+
+  function addStar(n){
+    State.stars += n;
+    $("#uiStars").innerText = State.stars;
+  }
+
+  function nav(mode){
+    State.mode = mode;
+    $("#content").innerHTML = "";
+    $("#btnHelp").style.visibility = "visible";
+    $("#btnSpeak").style.display = "flex";
+    $("#btnBack").style.opacity = (mode === "home") ? "0.3" : "1";
+    $("#btnBack").style.pointerEvents = (mode === "home") ? "none" : "auto";
+
+    if (mode === "home") renderHome();
+    else if (mode === "erkennen") renderRecognize();
+    else if (mode === "stellen") renderSet();
+  }
+
+  function renderHome(){
+    setAccent();
+    $("#uiTitle").innerText = "Uhr lesen";
+    $("#uiMode").innerText = "Analog · Training";
+
+    const levelTiles = LEVELS.map(l => `
+      <div class="tile" onclick="app.setLevel(${l.id})" style="--tile-color:var(--bg-muted)">
+        <div class="tile-icon">${l.icon}</div>
+        <div class="tile-label">
+          <div class="tile-title">${l.title}</div>
+          <div class="tile-desc">${l.desc}</div>
+        </div>
+      </div>
+    `).join("");
+
+    $("#content").innerHTML = `
+      <div class="task-card">
+        <div class="task-label">LERNZIEL</div>
+        <div class="task-prompt">Analoge Uhr lesen</div>
+        <div class="task-context">Wähle ein Level – dann übst du mit „Erkennen“ oder „Stellen“.</div>
+        <div class="mini-row" style="margin-top:var(--s-3)">
+          <button class="mini-btn" onclick="app.nav('erkennen')">✅ Erkennen</button>
+          <button class="mini-btn" onclick="app.nav('stellen')">🖐️ Stellen</button>
+        </div>
+      </div>
+
+      <div class="home-grid">
+        ${levelTiles}
+      </div>
+
+      <details class="explain-box" id="explBox">
+        <summary>💡 Lern-Tipp anzeigen</summary>
+        <div class="explain-content">
+          <b>Reihenfolge:</b> Erst Minuten (lange Hand), dann Stunden (kurze Hand).<br><br>
+          <b>5-Minuten-Trick:</b> Jede Zahl steht für 5 Minuten:<br>
+          1=05 · 2=10 · 3=15 · 4=20 · 5=25 · 6=30 · 7=35 · 8=40 · 9=45 · 10=50 · 11=55 · 12=00
+        </div>
+      </details>
+    `;
+    $("#btnSpeak").onclick = () => speak("Uhr lesen lernen. Wähle ein Level und dann Erkennen oder Stellen.");
+    $("#btnHelp").onclick = () => { const d = $("#explBox"); d.open = !d.open; };
+  }
+
+  function clockSVG({h, m, interactive=false}){
+    // Winkel:
+    const minDeg = (m % 60) * 6; // 360/60
+    const hourDeg = ((h % 12) * 30) + (m * 0.5); // 360/12 + Minutenanteil
+
+    // Ticks
+    const ticks = [];
+    for (let i=0;i<60;i++){
+      const a = (i*6) * Math.PI/180;
+      const r1 = (i%5===0) ? 78 : 82;
+      const r2 = 90;
+      const x1 = 100 + r1*Math.sin(a);
+      const y1 = 100 - r1*Math.cos(a);
+      const x2 = 100 + r2*Math.sin(a);
+      const y2 = 100 - r2*Math.cos(a);
+      ticks.push(`<line class="tick ${i%5===0?'big':''}" x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" />`);
+    }
+
+    // Numbers 1..12
+    const nums = [];
+    for (let n=1;n<=12;n++){
+      const a = (n*30) * Math.PI/180;
+      const rr = 62;
+      const x = 100 + rr*Math.sin(a);
+      const y = 100 - rr*Math.cos(a);
+      nums.push(`<text class="num" x="${x.toFixed(2)}" y="${y.toFixed(2)}">${n}</text>`);
+    }
+
+    return `
+    <div class="clock-panel">
+      <div class="clock-wrap">
+        <svg class="clock" viewBox="0 0 200 200" ${interactive ? `id="clockSvg"` : ""} aria-label="Analoge Uhr">
+          <circle class="clock-face" cx="100" cy="100" r="94"></circle>
+          <circle class="clock-ring" cx="100" cy="100" r="86"></circle>
+
+          <g>${ticks.join("")}</g>
+          <g>${nums.join("")}</g>
+
+          <g id="hands" transform="translate(100 100)">
+            <line id="handHour" class="hand-hour" x1="0" y1="10" x2="0" y2="-45" transform="rotate(${hourDeg})"></line>
+            <line id="handMinute" class="hand-minute" x1="0" y1="14" x2="0" y2="-68" transform="rotate(${minDeg})"></line>
+            <circle class="hand-cap" cx="0" cy="0" r="6"></circle>
+          </g>
+
+          ${interactive ? `<circle cx="100" cy="100" r="92" fill="transparent" id="hitCircle"></circle>` : ""}
+        </svg>
+      </div>
+      ${interactive ? `<div class="drag-hint">Hand wählen · ziehen · dann „Prüfen“</div>` : ""}
+    </div>`;
+  }
+
+  function renderRecognize(){
+    setAccent();
+    $("#uiTitle").innerText = "Uhr lesen";
+    $("#uiMode").innerText = `Erkennen · Level ${State.level}`;
+
+    State.task = makeRecognizeTask();
+    const t = State.task.time;
+
+    $("#content").innerHTML = `
+      <div class="pill-row">
+        ${LEVELS.map(l => `<button class="pill ${l.id===State.level?'active':''}" onclick="app.setLevel(${l.id})">Level ${l.id}</button>`).join("")}
+      </div>
+
+      <div class="task-card">
+        <div class="task-label">${State.task.focus}</div>
+        <div class="task-prompt ${State.task.q.length>40?'small':''}">${State.task.q}</div>
+        <div class="task-context">Tippe die richtige Uhrzeit an.</div>
+      </div>
+
+      ${clockSVG({h:t.h, m:t.m, interactive:false})}
+
+      <div class="choices ${State.task.options.some(o => String(o).length>12) ? 'single-col' : ''}">
+        ${State.task.options.map(o => `<button class="btn-answer" data-val="${o}">${o}</button>`).join("")}
+      </div>
+
+      <details class="explain-box" id="explBox">
+        <summary>💡 Lern-Tipp anzeigen</summary>
+        <div class="explain-content">${State.task.explain}</div>
+      </details>
+    `;
+
+    let answered = false;
+    $$(".btn-answer").forEach(btn => {
+      btn.onclick = () => {
+        if (answered) return;
+        answered = true;
+        const user = String(btn.innerText);
+        const correct = user === String(State.task.a);
+        $$(".btn-answer").forEach(b => b.disabled = true);
+
+        if (correct){
+          btn.classList.add("correct");
+          State.streak++;
+          addStar(1);
+          toast("✅ Richtig!", `Super! ${State.task.a} Uhr`);
+          setTimeout(() => nav("erkennen"), 1250);
+        } else {
+          btn.classList.add("wrong");
+          State.streak = 0;
+          toast("❌ Fast!", "Schau auf Minuten, dann Stunden.");
+          setTimeout(() => { $("#explBox").open = true; }, 500);
+          setTimeout(() => nav("erkennen"), 2200);
+        }
+      };
+    });
+
+    $("#btnSpeak").onclick = () => {
+      const speakText = (State.task.q.includes("„")) ? State.task.q.replace(/\n/g,". ") : "Wie spät ist es? Wähle die richtige Uhrzeit.";
+      speak(speakText);
+    };
+    $("#btnHelp").onclick = () => { const d = $("#explBox"); d.open = !d.open; };
+  }
+
+  function renderSet(){
+    setAccent();
+    $("#uiTitle").innerText = "Uhr stellen";
+    $("#uiMode").innerText = `Stellen · Level ${State.level}`;
+
+    State.task = makeSetTask();
+    const snapMin = LEVELS[State.level-1].snapMin;
+
+    $("#content").innerHTML = `
+      <div class="pill-row">
+        ${LEVELS.map(l => `<button class="pill ${l.id===State.level?'active':''}" onclick="app.setLevel(${l.id})">Level ${l.id}</button>`).join("")}
+      </div>
+
+      <div class="task-card">
+        <div class="task-label">${State.task.focus}</div>
+        <div class="task-prompt ${State.task.q.length>40?'small':''}">${State.task.q}</div>
+        <div class="task-context">Ziehe die Zeiger – dann „Prüfen“.</div>
+
+        <div class="mini-row">
+          <button class="mini-btn ${State.setHandActive==='minute'?'active':''}" id="btnPickMin" onclick="app.pickHand('minute')">🟦 Minute</button>
+          <button class="mini-btn ${State.setHandActive==='hour'?'active':''}" id="btnPickHour" onclick="app.pickHand('hour')">⬛ Stunde</button>
+          <button class="mini-btn" onclick="app.checkSet()">✅ Prüfen</button>
+        </div>
+      </div>
+
+      ${clockSVG({h:State.setH, m:State.setM, interactive:true})}
+
+      <details class="explain-box" id="explBox">
+        <summary>💡 Lern-Tipp anzeigen</summary>
+        <div class="explain-content">
+          ${State.task.explain}
+          <hr style="border:none;border-top:2px solid var(--ink-light);margin:12px 0">
+          <b>Snap-Hilfe:</b> In diesem Level „rastet“ der Minuten-Zeiger in ${snapMin}-Minuten-Schritten ein.
+        </div>
+      </details>
+    `;
+
+    $("#btnSpeak").onclick = () => speak(State.task.q.replace(/\n/g,". "));
+    $("#btnHelp").onclick = () => { const d = $("#explBox"); d.open = !d.open; };
+
+    bindClockDrag(snapMin);
+    updateHands();
+  }
+
+  function bindClockDrag(snapMin){
+    const svg = $("#clockSvg");
+    const hit = $("#hitCircle");
+    if (!svg || !hit) return;
+
+    const center = { x: 100, y: 100 };
+
+    function clientToSvgPoint(evt){
+      const pt = svg.createSVGPoint();
+      pt.x = evt.clientX;
+      pt.y = evt.clientY;
+      const ctm = svg.getScreenCTM();
+      return pt.matrixTransform(ctm.inverse());
+    }
+
+    function angleFromCenter(p){
+      // 0° oben, im Uhrzeigersinn
+      const dx = p.x - center.x;
+      const dy = p.y - center.y;
+      let deg = Math.atan2(dx, -dy) * 180 / Math.PI; // trick: swapped for 0 at top
+      if (deg < 0) deg += 360;
+      return deg;
+    }
+
+    function snap(value, step){
+      return Math.round(value / step) * step;
+    }
+
+    function setByAngle(deg){
+      if (State.setHandActive === "minute"){
+        const minute = snap(deg / 6, Math.max(1, snapMin)); // snapMin in Minuten
+        State.setM = (minute % 60 + 60) % 60;
+        // Stunde bleibt, aber Stundenzeiger wandert mit:
+        // (wir lassen State.setH als "Basisstunde", für Kids ok. Optional: auto-advance bei > 45 -> nah an nächster Stunde)
+      } else {
+        // Stunde: 12 Segmente (30°)
+        const hourRaw = snap(deg / 30, 1);
+        let hh = Math.round(hourRaw) % 12;
+        if (hh === 0) hh = 12;
+        State.setH = hh;
+      }
+      updateHands();
+    }
+
+    let dragging = false;
+
+    const onDown = (e) => {
+      dragging = true;
+      svg.setPointerCapture?.(e.pointerId);
+      const p = clientToSvgPoint(e);
+      const deg = angleFromCenter(p);
+      setByAngle(deg);
+      e.preventDefault();
+    };
+    const onMove = (e) => {
+      if (!dragging) return;
+      const p = clientToSvgPoint(e);
+      const deg = angleFromCenter(p);
+      setByAngle(deg);
+      e.preventDefault();
+    };
+    const onUp = (e) => {
+      dragging = false;
+      try { svg.releasePointerCapture?.(e.pointerId); } catch {}
+    };
+
+    hit.addEventListener("pointerdown", onDown);
+    hit.addEventListener("pointermove", onMove);
+    hit.addEventListener("pointerup", onUp);
+    hit.addEventListener("pointercancel", onUp);
+  }
+
+  function updateHands(){
+    const hourHand = $("#handHour");
+    const minHand = $("#handMinute");
+    if (!hourHand || !minHand) return;
+
+    const h = State.setH;
+    const m = State.setM;
+
+    const minDeg = (m % 60) * 6;
+    const hourDeg = ((h % 12) * 30) + (m * 0.5);
+
+    minHand.setAttribute("transform", `rotate(${minDeg})`);
+    hourHand.setAttribute("transform", `rotate(${hourDeg})`);
+
+    // Buttons optisch
+    const bMin = $("#btnPickMin");
+    const bHour = $("#btnPickHour");
+    if (bMin && bHour){
+      bMin.classList.toggle("active", State.setHandActive === "minute");
+      bHour.classList.toggle("active", State.setHandActive === "hour");
+    }
+  }
+
+  function checkSetAnswer(){
+    const target = State.setTarget;
+    if (!target) return false;
+
+    // Bewertung: Minute exakt (nach Snap), Stunde muss passen.
+    // (Für Kinder: Stunde + Minute reicht. In späteren Iterationen könnte man "Stundenzeiger zwischen zwei Zahlen" mit Toleranz prüfen.)
+    const okM = (State.setM % 60) === (target.m % 60);
+    const okH = clamp12(State.setH) === clamp12(target.h);
+    return okM && okH;
+  }
+
+  function checkSet(){
+    const ok = checkSetAnswer();
+    if (ok){
+      addStar(2);
+      toast("🎉 Perfekt!", `${State.task.a} Uhr`);
+      setTimeout(() => nav("stellen"), 1300);
+    } else {
+      toast("🔍 Nochmal!", "Minute prüfen – dann Stunde.");
+      setTimeout(() => { $("#explBox").open = true; }, 450);
+    }
+  }
+
+  function setLevel(id){
+    State.level = id;
+    if (State.mode === "home") renderHome();
+    else nav(State.mode);
+  }
+
+  // Footer / Navigation
+  $("#btnBack").onclick = () => {
+    if (State.mode !== "home") nav("home");
+  };
+
+  // Public API
+  window.app = {
+    nav,
+    setLevel,
+    pickHand: (hand) => { State.setHandActive = hand; updateHands(); },
+    checkSet
+  };
+
+  // Start
+  nav("home");
+})();
+</script>
+</body>
+</html>
